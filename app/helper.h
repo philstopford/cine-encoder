@@ -72,6 +72,14 @@ public:
     static QString makeFileStringFFMPEGFilterReady(const QString& fileString);
 
     /**
+     * @brief Return a path that does not exist yet, based on filePath
+     * @param filePath Desired output path
+     * @return filePath if it is free, otherwise "<dir>/<base>_N.<ext>". Only the
+     *         file name is modified; directory components are left untouched.
+     */
+    static QString uniqueFilePath(const QString& filePath);
+
+    /**
      * @brief Detect the current desktop environment (Linux only)
      */
     static void detectEnv();

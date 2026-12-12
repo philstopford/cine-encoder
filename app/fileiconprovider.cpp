@@ -1,4 +1,6 @@
 #include "fileiconprovider.h"
+#include <QFileInfo>
+#include <QObject>
 
 
 FileIconProvider::FileIconProvider()

@@ -4,6 +4,7 @@
 #include <QScreen>
 #include <QLocale>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFontMetrics>
 #include <QEventLoop>
 #include <QTimer>
@@ -49,13 +50,38 @@ QString Helper::makeFileStringFFMPEGReady(const QString& fileString)
 
 QString Helper::makeFileStringFFMPEGFilterReady(const QString& fileString)
 {
-    // Use the named filename option and quote its value. A positional filename
-    // is parsed as an unquoted filter option, so spaces and parentheses can make
-    // the following subtitle options appear to be part of the filename.
+    // FFmpeg parses a filtergraph and then parses the filter's options. Escape
+    // the filename for each parser in turn; quoting it once does not protect an
+    // apostrophe in the filename from the second parser.
     QString file_substitute = fileString;
     file_substitute.replace("\\", "\\\\");
     file_substitute.replace("'", "\\'");
-    return "filename='" + file_substitute + "'";
+    file_substitute.replace(":", "\\:");
+    file_substitute.replace("\\", "\\\\");
+    file_substitute.replace("'", "\\'");
+    for (QChar separator : QString(",;[]"))
+        file_substitute.replace(separator, QString("\\") + separator);
+    return "filename=" + file_substitute;
+}
+
+QString Helper::uniqueFilePath(const QString& filePath)
+{
+    if (!QFileInfo::exists(filePath))
+        return filePath;
+
+    // Split only the file name. Dots in directory names (e.g. "Dr. Strangelove",
+    // "FLAC 1.0") and in the base name must be preserved.
+    const QFileInfo info(filePath);
+    const QString dir = info.path();
+    const QString suffix = info.suffix();
+    const QString base = suffix.isEmpty() ? info.fileName() : info.completeBaseName();
+    const QString ext = suffix.isEmpty() ? QString() : QString(".") + suffix;
+
+    for (int counter = 0; ; ++counter) {
+        const QString candidate = dir + "/" + base + "_" + QString::number(counter) + ext;
+        if (!QFileInfo::exists(candidate))
+            return candidate;
+    }
 }
 
 void Helper::detectEnv()
